@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Fetch the Docker Hardened Images catalog from Docker Hub and regenerate
+the categorized Markdown listing in this repository.
+
+Standard library only. Run from the repo root:
+
+    python3 scripts/update_catalog.py           # fetch + generate
+    python3 scripts/update_catalog.py --offline # regenerate from data/catalog.json
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data", "catalog.json")
+CAT_DIR = os.path.join(ROOT, "categories")
+
+SEARCH_API = "https://hub.docker.com/api/search/v4"
+CATALOG_URL = "https://hub.docker.com/hardened-images/catalog"
+
+# Appended to every Docker Hub link so traffic from this repo shows up in
+# analytics. Set to "" to disable.
+UTM = "utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog"
+
+CATEGORY_EMOJI = {
+    "Developer tools": "🛠️",
+    "Integration & delivery": "🚀",
+    "Monitoring & observability": "📈",
+    "Databases & storage": "🗄️",
+    "Security": "🔐",
+    "Networking": "🌐",
+    "Machine learning & AI": "🤖",
+    "Languages & frameworks": "💻",
+    "Message queues": "📨",
+    "Web servers": "🖥️",
+    "Data science": "📊",
+    "API management": "🔌",
+    "Content management system": "📝",
+    "Operating systems": "🐧",
+    "Web analytics": "📉",
+    "Internet of things": "📡",
+}
+
+
+# ---------------------------------------------------------------- fetch ---
+
+def fetch_catalog():
+    items, offset, total = [], 0, None
+    while total is None or offset < total:
+        q = urllib.parse.urlencode(
+            {"query": "", "badges": "hardened", "size": 100, "from": offset})
+        req = urllib.request.Request(
+            f"{SEARCH_API}?{q}", headers={"User-Agent": "dhi-catalog-generator"})
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    page = json.load(r)
+                break
+            except Exception:
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt)
+        total = page["total"]
+        results = page.get("results") or []
+        if not results:
+            break
+        items.extend(results)
+        offset += len(results)
+        time.sleep(0.3)
+    return [slim(x) for x in items]
+
+
+def slim(x):
+    meta = x.get("additional_metadata") or {}
+    ctypes = x.get("content_types") or []
+    kind = "helm" if "helm" in ctypes else ("sbx_kit" if "sbx_kit" in ctypes else "image")
+    return {
+        "repo": x["slug"].split("/", 1)[1],
+        "name": x.get("name") or x["slug"],
+        "description": (x.get("short_description") or "").strip(),
+        "kind": kind,
+        "categories": sorted(c["name"] for c in (x.get("categories") or [])),
+        "pulls": x.get("raw_pull_count") or 0,
+        "pulls_label": x.get("pull_count") or "",
+        "architectures": sorted(a["name"] for a in (x.get("architectures") or [])),
+        "logo": (x.get("logo_url") or {}).get("small") or "",
+        "fips": bool(meta.get("fips_compliant")),
+        "stig": bool(meta.get("stig_certified")),
+        "els": bool(meta.get("els_available")),
+        "homepage": meta.get("url") or "",
+        "created_at": x.get("created_at", "")[:10],
+        "updated_at": x.get("updated_at", "")[:10],
+    }
+
+
+# ------------------------------------------------------------- generate ---
+
+def slugify(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def hub_link(repo):
+    url = f"{CATALOG_URL}/dhi/{repo}"
+    return f"{url}?{UTM}" if UTM else url
+
+
+def md_escape(s):
+    return s.replace("|", "\\|").replace("\n", " ")
+
+
+def badges(i):
+    b = []
+    if i["fips"]:
+        b.append("`FIPS`")
+    if i["stig"]:
+        b.append("`STIG`")
+    if i["els"]:
+        b.append("`ELS`")
+    return " ".join(b)
+
+
+def table(items, show_kind=False):
+    head = "| | Name | Description | Pulls | Compliance |"
+    sep = "|---|---|---|---|---|"
+    if show_kind:
+        head = "| | Name | Type | Description | Pulls | Compliance |"
+        sep = "|---|---|---|---|---|---|"
+    rows = [head, sep]
+    for i in items:
+        logo = f'<img src="{i["logo"]}" width="24" height="24" alt="">' if i["logo"] else ""
+        name = f'[**{md_escape(i["name"])}**]({hub_link(i["repo"])})<br>`dhi/{i["repo"]}`'
+        cells = [logo, name]
+        if show_kind:
+            cells.append(KIND_LABEL[i["kind"]])
+        cells += [md_escape(i["description"]), i["pulls_label"] or "–", badges(i)]
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows)
+
+
+KIND_LABEL = {"image": "Image", "helm": "Helm chart", "sbx_kit": "Sandbox kit"}
+
+FOOTER = (
+    "\n---\n\n"
+    f"Browse the full, always-current catalog on Docker Hub: **[{CATALOG_URL}]({CATALOG_URL}{'?' + UTM if UTM else ''})**\n\n"
+    "_This page is generated by [`scripts/update_catalog.py`](../scripts/update_catalog.py) "
+    "and refreshed daily by GitHub Actions. Do not edit by hand._\n"
+)
+
+
+def by_pulls(items):
+    return sorted(items, key=lambda i: (-i["pulls"], i["name"].lower()))
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def generate(items):
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    images = [i for i in items if i["kind"] == "image"]
+    charts = [i for i in items if i["kind"] == "helm"]
+    kits = [i for i in items if i["kind"] == "sbx_kit"]
+    fips = [i for i in items if i["fips"]]
+    stig = [i for i in items if i["stig"]]
+
+    cats = defaultdict(list)
+    for i in items:
+        for c in i["categories"] or ["Uncategorized"]:
+            cats[c].append(i)
+    cat_order = sorted(cats, key=lambda c: (-len(cats[c]), c))
+
+    # ---- one page per category
+    for c in cat_order:
+        members = by_pulls(cats[c])
+        imgs = [i for i in members if i["kind"] != "helm"]
+        hcs = [i for i in members if i["kind"] == "helm"]
+        parts = [
+            f"# {CATEGORY_EMOJI.get(c, '📦')} {c} — Docker Hardened Images\n",
+            f"[⬅ All categories](../README.md#-browse-by-category)\n",
+            f"**{len(members)}** hardened repositories in **{c}** "
+            f"({len(imgs)} images, {len(hcs)} Helm charts). Sorted by pulls. "
+            f"Last updated {today}.\n",
+        ]
+        if imgs:
+            parts += ["## Container images\n", table(imgs, show_kind=any(i['kind'] == 'sbx_kit' for i in imgs)), ""]
+        if hcs:
+            parts += ["## Helm charts\n", table(hcs), ""]
+        parts.append(FOOTER)
+        write(os.path.join(CAT_DIR, f"{slugify(c)}.md"), "\n".join(parts))
+
+    # ---- cross-cutting pages
+    def flat_page(fname, title, intro, rows, show_kind=True):
+        write(os.path.join(CAT_DIR, fname), "\n".join([
+            f"# {title}\n", "[⬅ Back to README](../README.md)\n",
+            intro + f" Last updated {today}.\n", table(by_pulls(rows), show_kind), FOOTER]))
+
+    flat_page("helm-charts.md", "⎈ Docker Hardened Helm Charts",
+              f"**{len(charts)}** hardened Helm charts, sorted by pulls.", charts, False)
+    flat_page("fips-compliant.md", "🏛️ FIPS-Compliant Docker Hardened Images",
+              f"**{len(fips)}** repositories with FIPS 140 validated variants.", fips)
+    flat_page("stig-certified.md", "🛡️ STIG-Certified Docker Hardened Images",
+              f"**{len(stig)}** repositories with STIG-hardened variants.", stig)
+    write(os.path.join(CAT_DIR, "all.md"), "\n".join([
+        "# 📚 All Docker Hardened Images (A–Z)\n", "[⬅ Back to README](../README.md)\n",
+        f"Every one of the **{len(items)}** repositories in the catalog, alphabetically. Last updated {today}.\n",
+        table(sorted(items, key=lambda i: i["name"].lower()), True), FOOTER]))
+
+    # ---- README
+    cat_rows = ["| Category | Repositories | Images | Helm charts | Most popular |",
+                "|---|---:|---:|---:|---|"]
+    for c in cat_order:
+        m = by_pulls(cats[c])
+        top = ", ".join(f"[{md_escape(i['name'])}]({hub_link(i['repo'])})" for i in m[:3])
+        cat_rows.append(
+            f"| {CATEGORY_EMOJI.get(c, '📦')} [**{c}**](categories/{slugify(c)}.md) | {len(m)} | "
+            f"{sum(i['kind'] != 'helm' for i in m)} | {sum(i['kind'] == 'helm' for i in m)} | {top} |")
+
+    top25 = by_pulls(images)[:25]
+    newest = sorted(items, key=lambda i: i["created_at"], reverse=True)[:15]
+    catalog = CATALOG_URL + ("?" + UTM if UTM else "")
+
+    readme = f"""<div align="center">
+
+# 🛡️ Awesome Docker Hardened Images
+
+**A categorized, searchable index of every [Docker Hardened Image]({catalog}) on Docker Hub.**
+
+Minimal, near-zero-CVE, distroless-style images with SBOMs, provenance, and signed attestations. Free to use, Apache 2.0.
+
+![Repositories](https://img.shields.io/badge/repositories-{len(items)}-2496ED?logo=docker&logoColor=white)
+![Images](https://img.shields.io/badge/images-{len(images)}-2496ED?logo=docker&logoColor=white)
+![Helm charts](https://img.shields.io/badge/helm%20charts-{len(charts)}-0F1689?logo=helm&logoColor=white)
+![FIPS](https://img.shields.io/badge/FIPS-{len(fips)}-success)
+![STIG](https://img.shields.io/badge/STIG-{len(stig)}-success)
+![Updated](https://img.shields.io/badge/updated-{today.replace('-', '--')}-informational)
+
+[**Browse the catalog on Docker Hub →**]({catalog})
+
+</div>
+
+---
+
+## 📑 Contents
+
+- [What are Docker Hardened Images?](#-what-are-docker-hardened-images)
+- [Quick start](#-quick-start)
+- [Browse by category](#-browse-by-category)
+- [Most popular images](#-most-popular-images)
+- [Recently added](#-recently-added)
+- [Special collections](#-special-collections) — Helm charts, FIPS, STIG, A–Z
+- [How this list is maintained](#-how-this-list-is-maintained)
+
+## ❓ What are Docker Hardened Images?
+
+Docker Hardened Images (DHI) are secure-by-default, production-ready container images maintained by Docker:
+
+- **Minimal attack surface**: no shell or package manager in runtime variants, so far fewer CVEs.
+- **Supply-chain transparency**: every image ships with an SBOM, SLSA Build Level 3 provenance, and VEX statements.
+- **Drop-in replacements**: Debian- and Alpine-based variants mirror the upstream images you already use.
+- **Compliance-ready**: FIPS-enabled and STIG-hardened variants for regulated environments.
+
+## ⚡ Quick start
+
+```bash
+# Sign in with your Docker ID
+docker login dhi.io
+
+# Pull a hardened image
+docker pull dhi.io/python:3
+
+# Use it in a Dockerfile
+FROM dhi.io/node:22
+```
+
+Find the exact tags and variants (`-dev`, `-fips`, Alpine/Debian) on each image's catalog page.
+
+## 🗂️ Browse by category
+
+{chr(10).join(cat_rows)}
+
+## 🔥 Most popular images
+
+{table(top25)}
+
+## 🆕 Recently added
+
+{table(newest, show_kind=True)}
+
+## ⭐ Special collections
+
+| Collection | Count |
+|---|---:|
+| ⎈ [Helm charts](categories/helm-charts.md) | {len(charts)} |
+| 🏛️ [FIPS-compliant](categories/fips-compliant.md) | {len(fips)} |
+| 🛡️ [STIG-certified](categories/stig-certified.md) | {len(stig)} |
+| 📚 [Everything, A–Z](categories/all.md) | {len(items)} |
+
+## 🔄 How this list is maintained
+
+This list is generated from the public Docker Hub catalog by [`scripts/update_catalog.py`](scripts/update_catalog.py) and refreshed **daily** by a [GitHub Action](.github/workflows/update-catalog.yml). The raw data lives in [`data/catalog.json`](data/catalog.json).
+
+Categories come straight from Docker Hub, so a repository can appear in more than one category. To regenerate locally:
+
+```bash
+python3 scripts/update_catalog.py
+```
+
+Found a problem or want a new collection? [Open an issue](../../issues) or send a pull request.
+
+---
+
+<div align="center">
+
+⭐ **Star this repo** if it helped you find a hardened image, and share it with your team.
+
+[Docker Hardened Images Catalog]({catalog}) · [Documentation](https://docs.docker.com/dhi/)
+
+</div>
+"""
+    write(os.path.join(ROOT, "README.md"), readme)
+    return len(items), len(cat_order)
+
+
+def main():
+    if "--offline" in sys.argv:
+        with open(DATA, encoding="utf-8") as f:
+            items = json.load(f)
+    else:
+        items = fetch_catalog()
+        if len(items) < 100:
+            sys.exit(f"Refusing to write: only {len(items)} items fetched")
+        items.sort(key=lambda i: i["repo"])
+        os.makedirs(os.path.dirname(DATA), exist_ok=True)
+        with open(DATA, "w", encoding="utf-8") as f:
+            json.dump(items, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+    n, c = generate(items)
+    print(f"Generated listing for {n} repositories across {c} categories")
+
+
+if __name__ == "__main__":
+    main()
