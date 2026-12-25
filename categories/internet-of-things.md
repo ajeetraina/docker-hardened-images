@@ -2,13 +2,13 @@
 
 [⬅ All categories](../README.md#-browse-by-category)
 
-**1** hardened repositories in **Internet of things** (1 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-24.
+**1** hardened repositories in **Internet of things** (1 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-25.
 
 ## Container images
 
 | | Name | Description | Pulls | Compliance |
 |---|---|---|---|---|
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/eclipse-mosquitto/live/logo-1798092504195" width="24" height="24" alt=""> | [**Eclipse Mosquitto**](https://hub.docker.com/hardened-images/catalog/dhi/eclipse-mosquitto?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/eclipse-mosquitto` | Eclipse Mosquitto is an open-source MQTT message broker implementing MQTT 5.0, 3.1.1 and 3.1. This Docker Hardened Image provides the Mosquitto broker and client utilities in a minimal, security-focused container with configuration at /mosquitto/config/mosquitto.conf. | 100K+ |  |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/eclipse-mosquitto/live/logo-1798178992331" width="24" height="24" alt=""> | [**Eclipse Mosquitto**](https://hub.docker.com/hardened-images/catalog/dhi/eclipse-mosquitto?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/eclipse-mosquitto` | Eclipse Mosquitto is an open-source MQTT message broker implementing MQTT 5.0, 3.1.1 and 3.1. This Docker Hardened Image provides the Mosquitto broker and client utilities in a minimal, security-focused container with configuration at /mosquitto/config/mosquitto.conf. | 100K+ |  |
 
 
 ---

@@ -2,15 +2,15 @@
 
 [⬅ All categories](../README.md#-browse-by-category)
 
-**3** hardened repositories in **Web analytics** (3 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-24.
+**3** hardened repositories in **Web analytics** (3 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-25.
 
 ## Container images
 
 | | Name | Description | Pulls | Compliance |
 |---|---|---|---|---|
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/matomo/live/logo-1798092785880" width="24" height="24" alt=""> | [**Matomo**](https://hub.docker.com/hardened-images/catalog/dhi/matomo?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/matomo` | Open-source web analytics platform and Google Analytics alternative. | 100K+ | `FIPS` `STIG` |
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/superset/live/logo-1798093001286" width="24" height="24" alt=""> | [**Apache Superset**](https://hub.docker.com/hardened-images/catalog/dhi/superset?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/superset` | Apache Superset is a modern data exploration and visualization platform. | 100K+ |  |
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/metabase/live/logo-1798092790337" width="24" height="24" alt=""> | [**Metabase**](https://hub.docker.com/hardened-images/catalog/dhi/metabase?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/metabase` | Metabase is an open-source business intelligence platform for exploring, visualizing, and sharing data. | 50K+ | `STIG` |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/matomo/live/logo-1798179348631" width="24" height="24" alt=""> | [**Matomo**](https://hub.docker.com/hardened-images/catalog/dhi/matomo?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/matomo` | Open-source web analytics platform and Google Analytics alternative. | 100K+ | `FIPS` `STIG` |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/superset/live/logo-1798179564953" width="24" height="24" alt=""> | [**Apache Superset**](https://hub.docker.com/hardened-images/catalog/dhi/superset?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/superset` | Apache Superset is a modern data exploration and visualization platform. | 100K+ |  |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/metabase/live/logo-1798179353200" width="24" height="24" alt=""> | [**Metabase**](https://hub.docker.com/hardened-images/catalog/dhi/metabase?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/metabase` | Metabase is an open-source business intelligence platform for exploring, visualizing, and sharing data. | 50K+ | `STIG` |
 
 
 ---
