@@ -2,7 +2,7 @@
 
 [⬅ All categories](../README.md#-browse-by-category)
 
-**4** hardened repositories in **Operating systems** (4 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-25.
+**4** hardened repositories in **Operating systems** (4 images, 0 Helm charts). Sorted by pulls. Last updated 2026-12-26.
 
 ## Container images
 
@@ -10,8 +10,8 @@
 |---|---|---|---|---|
 |  | [**Virt Export Proxy**](https://hub.docker.com/hardened-images/catalog/dhi/virt-exportproxy?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/virt-exportproxy` | Virt Export Proxy provides a proxy endpoint for exporting virtual machine volumes in KubeVirt | 500K+ | `FIPS` `STIG` |
 |  | [**Virt Export Server**](https://hub.docker.com/hardened-images/catalog/dhi/virt-exportserver?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/virt-exportserver` | Virt Export Server serves virtual machine volume exports in KubeVirt | 500K+ | `FIPS` `STIG` |
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/kubernetes-pause/live/logo-1798179315126" width="24" height="24" alt=""> | [**kubernetes-pause**](https://hub.docker.com/hardened-images/catalog/dhi/kubernetes-pause?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/kubernetes-pause` | kubernetes-pause is the minimal Kubernetes infrastructure container used to hold a pod's shared namespaces. | 100K+ | `FIPS` `STIG` |
-| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/devcontainers-base/live/logo-1798178968954" width="24" height="24" alt=""> | [**Dev Containers Base**](https://hub.docker.com/hardened-images/catalog/dhi/devcontainers-base?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/devcontainers-base` | A minimal base image for development containers, with a non-root vscode user, sudo, git, zsh and the common tooling IDEs expect. | 10K+ |  |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/kubernetes-pause/live/logo-1798265693005" width="24" height="24" alt=""> | [**kubernetes-pause**](https://hub.docker.com/hardened-images/catalog/dhi/kubernetes-pause?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/kubernetes-pause` | kubernetes-pause is the minimal Kubernetes infrastructure container used to hold a pod's shared namespaces. | 100K+ | `FIPS` `STIG` |
+| <img src="https://djeqr6to3dedg.cloudfront.net/repo-logos/dhi/devcontainers-base/live/logo-1798265290735" width="24" height="24" alt=""> | [**Dev Containers Base**](https://hub.docker.com/hardened-images/catalog/dhi/devcontainers-base?utm_source=github&utm_medium=referral&utm_campaign=dhi-catalog)<br>`dhi/devcontainers-base` | A minimal base image for development containers, with a non-root vscode user, sudo, git, zsh and the common tooling IDEs expect. | 10K+ |  |
 
 
 ---
